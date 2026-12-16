@@ -9,10 +9,27 @@ from time import time
 import requests
 from typing import List, Tuple
 import json
+from dotenv import load_dotenv
 
 geminiModel:str = "gemini-3.7-flash"
 openAIModel:str = "gpt-5.6-luna"
 purdueModel:str =  "gpt-oss:120b"
+
+#checks if environment variable for the API key is set correctly
+def checkApiEnvironmentKey(key: str) -> bool:
+    if key is None:
+        print(f"API key for {key} is not set, please use the .env file to set it or export it manually")
+        return False
+    elif key == "" or key == "API_Key":
+        print(f"API key for {key} is not set, if you used the template.env file to make the .env file, make sure to replace API_Key with your actual key.")
+        return False
+    return True 
+
+#load .env file 
+#load_dotenv()
+geminiApiKey = os.getenv("GEMINI_API_KEY")
+openAiApiKey = os.getenv("OPENAI_API_KEY")
+genAiApiKey = os.getenv("GENAI_API_KEY")
 
 preamble: str = f"""The body of the prompt is from a user attempting to send a command to a robot using natural language.
                     The robots commands are limited to placing items in specific berths. Berth 1 is green and on the left 
@@ -32,6 +49,8 @@ preamble: str = f"""The body of the prompt is from a user attempting to send a c
 def appendPreamble(promptBody: str)->str:
     prompt = f"{preamble}\nBody:{promptBody}"
     return prompt
+
+
 
 """
 #sends the prompt to the LLM, catches and prints errors to the command line. If there was some kind of error returns None
@@ -72,7 +91,10 @@ def sendPromptOpenAi(prompt: str, openAIClient)->str:
 """
 
 def sendPromptPurdueGenAI(messagesList: List = None)->str:
-
+    """if(not checkApiEnvironmentKey(genAiApiKey)):
+        return "{\"error\": \"API key for GenAI is not set correctly\"}"
+    """
+    
     url = "https://genai.rcac.purdue.edu/api/chat/completions"
     headers = {
         "Authorization": f"Bearer {os.environ['GENAI_API_KEY']}",
@@ -163,7 +185,8 @@ def verifyCommand(response: str)->Tuple[bool, str]:
 
     #verify command values
     #list of commands alongside a list of arguments and their possible values
-    commandList =  {"place":[("location", "berth1", "berth2", "berth3")]}
+    #Note: This was designed to use multiple commands, but we have not used them
+    commandList =  {"place":[("location", "berth1", "berth2")]}
 
     usedArgs = []
     #verify the command exists
